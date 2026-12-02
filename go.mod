@@ -3,7 +3,7 @@ module github.com/PDOK/ogcapi-operator
 go 1.27.4
 
 require (
-	github.com/PDOK/gokoala v1.12.0
+	github.com/PDOK/gokoala v1.14.8
 	github.com/google/go-cmp v0.7.0
 	github.com/onsi/ginkgo/v2 v2.27.4
 	github.com/onsi/gomega v1.39.0
