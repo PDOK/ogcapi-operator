@@ -7,8 +7,6 @@ github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
 github.com/Masterminds/semver/v3 v3.4.0 h1:Zog+i5UMtVoCU8oKka5P7i9q9HgrJeGzI9SA1Xbatp0=
 github.com/Masterminds/semver/v3 v3.4.0/go.mod h1:4V+yj/TJE1HU9XfppCwVMZq3I84lprf4nC11bSS5beM=
-github.com/PDOK/gokoala v1.12.0 h1:4tAPX6EqOU3/ZQiq33wkJE7eQYWM1Nkrz6sKKDZV/Zo=
-github.com/PDOK/gokoala v1.12.0/go.mod h1:op0n1euBQaPRf+9LxU+ILatfijiiDfurGiqDxzG+cDs=
 github.com/PDOK/gokoala v1.14.8 h1:ggSUq85XHfieSG6H+Blit3d3T2Raraw1o46YTgs9HgY=
 github.com/PDOK/gokoala v1.14.8/go.mod h1:FXaV0WAZ+1TCLOW3UMVGkSdGALkuGmc2N5V/mcAFUCE=
 github.com/alecthomas/assert/v2 v2.10.0 h1:jjRCHsj6hBJhkmhznrCzoNpbA3zqy0fYiUcYZP/GkPY=
