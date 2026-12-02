@@ -27,6 +27,7 @@ func getBareHeadersMiddleware(obj metav1.Object) *traefikiov1alpha1.Middleware {
 
 func (r *OGCAPIReconciler) mutateHeadersMiddleware(ogcAPI *pdoknlv1alpha1.OGCAPI, middleware *traefikiov1alpha1.Middleware, csp string) error {
 	middleware.Labels = getObjectLabels(ogcAPI, middleware.Labels)
+	maxAge := int64(86400)
 	middleware.Spec = traefikiov1alpha1.MiddlewareSpec{
 		Headers: &dynamic.Headers{
 			// CORS
@@ -45,7 +46,7 @@ func (r *OGCAPIReconciler) mutateHeadersMiddleware(ogcAPI *pdoknlv1alpha1.OGCAPI
 				"Content-Crs",
 				"Link",
 			},
-			AccessControlMaxAge: 86400,
+			AccessControlMaxAge: &maxAge,
 			// CSP
 			ContentSecurityPolicy: csp,
 			// Frame-Options
