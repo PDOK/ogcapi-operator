@@ -25,10 +25,14 @@ SOFTWARE.
 package v1alpha1
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
+	"encoding/json"
 	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -36,9 +40,11 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	"github.com/stretchr/testify/require"
 
 	admissionv1 "k8s.io/api/admission/v1"
 	//+kubebuilder:scaffold:imports
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	apimachineryruntime "k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/rest"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -63,6 +69,84 @@ func TestAPIs(t *testing.T) {
 	RegisterFailHandler(Fail)
 
 	RunSpecs(t, "Webhook Suite")
+}
+
+func TestOGCAPIWebhookValidation(t *testing.T) {
+	scheme := apimachineryruntime.NewScheme()
+	require.NoError(t, AddToScheme(scheme))
+
+	mgr, err := ctrl.NewManager(&rest.Config{Host: "https://127.0.0.1"}, ctrl.Options{
+		Scheme:  scheme,
+		Metrics: metricsserver.Options{BindAddress: "0"},
+	})
+	require.NoError(t, err)
+	require.NoError(t, (&OGCAPI{}).SetupWebhookWithManager(mgr))
+
+	object := func(baseURL string, minReplicas, maxReplicas int) apimachineryruntime.RawExtension {
+		return apimachineryruntime.RawExtension{Raw: fmt.Appendf(nil, `{
+			"apiVersion":"pdok.nl/v1alpha1",
+			"kind":"OGCAPI",
+			"metadata":{"name":"test"},
+			"spec":{
+				"service":{
+					"version":"1.0.0",
+					"title":"Test",
+					"serviceIdentifier":"test",
+					"abstract":"Test",
+					"license":{"name":"MIT","url":"https://example.com/license"},
+					"baseUrl":%q,
+					"ogcApi":{}
+				},
+				"horizontalPodAutoscalerPatch":{"minReplicas":%d,"maxReplicas":%d}
+			}
+		}`, baseURL, minReplicas, maxReplicas)}
+	}
+
+	const baseURL = "https://example.com/ogc"
+	tests := []struct {
+		name       string
+		operation  admissionv1.Operation
+		object     apimachineryruntime.RawExtension
+		oldObject  apimachineryruntime.RawExtension
+		allowed    bool
+		errMessage string
+	}{
+		{name: "valid create", operation: admissionv1.Create, object: object(baseURL, 1, 3), allowed: true},
+		{name: "invalid create", operation: admissionv1.Create, object: object(baseURL, 3, 1), errMessage: "maxReplicas cannot be less than minReplicas"},
+		{name: "valid update", operation: admissionv1.Update, object: object(baseURL, 1, 3), oldObject: object(baseURL, 1, 2), allowed: true},
+		{name: "invalid update", operation: admissionv1.Update, object: object(baseURL+"/new", 1, 3), oldObject: object(baseURL, 1, 2), errMessage: "is immutable"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			review := admissionv1.AdmissionReview{
+				TypeMeta: metav1.TypeMeta{APIVersion: admissionv1.SchemeGroupVersion.String(), Kind: "AdmissionReview"},
+				Request: &admissionv1.AdmissionRequest{
+					UID:       "test",
+					Operation: tt.operation,
+					Object:    tt.object,
+					OldObject: tt.oldObject,
+				},
+			}
+			body, err := json.Marshal(review)
+			require.NoError(t, err)
+
+			req := httptest.NewRequest(http.MethodPost, "/validate-pdok-nl-v1alpha1-ogcapi", bytes.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			res := httptest.NewRecorder()
+			mgr.GetWebhookServer().WebhookMux().ServeHTTP(res, req)
+
+			require.Equal(t, http.StatusOK, res.Code)
+			var result admissionv1.AdmissionReview
+			require.NoError(t, json.Unmarshal(res.Body.Bytes(), &result))
+			require.NotNil(t, result.Response)
+			require.Equal(t, tt.allowed, result.Response.Allowed)
+			if tt.errMessage != "" {
+				require.NotNil(t, result.Response.Result)
+				require.Contains(t, result.Response.Result.Message, tt.errMessage)
+			}
+		})
+	}
 }
 
 var _ = BeforeSuite(func() {

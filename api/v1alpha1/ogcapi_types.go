@@ -141,7 +141,3 @@ type OGCAPIList struct {
 	metav1.ListMeta `json:"metadata,omitempty"`
 	Items           []OGCAPI `json:"items"`
 }
-
-func init() {
-	SchemeBuilder.Register(&OGCAPI{}, &OGCAPIList{})
-}

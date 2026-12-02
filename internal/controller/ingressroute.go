@@ -51,16 +51,13 @@ func (r *OGCAPIReconciler) mutateIngressRoute(ogcAPI *pdoknlv1alpha1.OGCAPI, ing
 		ingressRoute.Spec.Routes = append(
 			ingressRoute.Spec.Routes,
 			traefikiov1alpha1.Route{
-				Kind:   "Rule",
-				Match:  matchRule,
-				Syntax: "v3",
+				Kind:  "Rule",
+				Match: matchRule,
 				Services: []traefikiov1alpha1.Service{
 					{
-						LoadBalancerSpec: traefikiov1alpha1.LoadBalancerSpec{
-							Name: getBareService(ogcAPI).GetName(),
-							Kind: "Service",
-							Port: intstr.FromString(mainPortName),
-						},
+						Name: getBareService(ogcAPI).GetName(),
+						Kind: "Service",
+						Port: intstr.FromString(mainPortName),
 					},
 				},
 				Middlewares: []traefikiov1alpha1.MiddlewareRef{
