@@ -68,7 +68,7 @@ linters:
     - gocritic                  # Provides diagnostics that check for bugs, performance and style issues.
     - goheader                  # Check if file header matches to pattern.
     - gomoddirectives           # Manage the use of 'replace', 'retract', and 'excludes' directives in go.mod.
-    - gomodguard                # Allow and blocklist linter for direct Go module dependencies. This is different from depguard where there are different block types for example version constraints and module recommendations.
+    - gomodguard_v2             # Allow and blocklist linter for direct Go module dependencies. This is different from depguard where there are different block types for example version constraints and module recommendations.
     - goprintffuncname          # Checks that printf-like functions are named with `f` at the end.
     - gosec                     # Inspects source code for security problems.
     - gosmopolitan              # Report certain i18n/l10n anti-patterns in your Go codebase.
@@ -170,9 +170,11 @@ linters:
       # Default: 5
       min-complexity: 6
     gomoddirectives:
+      replace-local: true
       replace-allow-list:
         - github.com/abbot/go-http-auth  # https://github.com/traefik/traefik/issues/6873#issuecomment-637654361
         - nhooyr.io/websocket
+        - github.com/traefik/traefik/dynamic/ext
     revive:
       rules:
         - name: var-naming

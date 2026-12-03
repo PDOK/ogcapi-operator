@@ -30,7 +30,6 @@ spec:
     - kind: Service
       name: test-resource
       port: main
-    syntax: v3
   - kind: Rule
     match: (Host(`localhost`) || Host(`my.test-resource.test`)) && PathRegexp(`^/ogc/other(/|$)`)
     middlewares:
@@ -42,4 +41,3 @@ spec:
     - kind: Service
       name: test-resource
       port: main
-    syntax: v3

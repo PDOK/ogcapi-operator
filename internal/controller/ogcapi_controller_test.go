@@ -173,9 +173,9 @@ var _ = Describe("OGCAPI Controller", func() {
 			},
 			Spec: pdoknlv1alpha1.OGCAPISpec{
 				Service: *minimalOGCAPI.Spec.Service.DeepCopy(),
-			},
-			VolumeOperatorSpec: &pdoknlv1alpha1.VolumeOperatorSpec{
-				BlobPrefix: "test/prefix",
+				VolumeOperatorSpec: &pdoknlv1alpha1.VolumeOperatorSpec{
+					BlobPrefix: "test/prefix",
+				},
 			},
 		}
 
@@ -384,8 +384,7 @@ var _ = Describe("OGCAPI Controller", func() {
 			Expect(originalMinReadySeconds).Should(Not(BeEquivalentTo(expectedMinReadySeconds)))
 
 			By("Altering the Deployment")
-			err := k8sClient.Patch(ctx, deployment, client.RawPatch(k8stypes.MergePatchType, []byte(
-				fmt.Sprintf(`{"spec": {"minReadySeconds": %d}}`, expectedMinReadySeconds))))
+			err := k8sClient.Patch(ctx, deployment, client.RawPatch(k8stypes.MergePatchType, fmt.Appendf(nil, `{"spec": {"minReadySeconds": %d}}`, expectedMinReadySeconds)))
 			Expect(err).NotTo(HaveOccurred())
 
 			By("Verifying that the Deployment was altered")
@@ -425,8 +424,7 @@ var _ = Describe("OGCAPI Controller", func() {
 			Expect(ok).To(BeFalse())
 
 			By("Adding new label to deployment")
-			err := k8sClient.Patch(ctx, deployment, client.RawPatch(k8stypes.MergePatchType, []byte(
-				fmt.Sprintf(`{"metadata": {"labels": {"%s": "%s"}}}`, externalLabel, externalLabel))))
+			err := k8sClient.Patch(ctx, deployment, client.RawPatch(k8stypes.MergePatchType, fmt.Appendf(nil, `{"metadata": {"labels": {"%s": "%s"}}}`, externalLabel, externalLabel)))
 			Expect(err).NotTo(HaveOccurred())
 
 			By("Verifying that the Deployment was altered")

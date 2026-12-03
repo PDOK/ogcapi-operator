@@ -29,12 +29,10 @@ import (
 
 	"context"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	smoothoperatormodel "github.com/pdok/smooth-operator/model"
@@ -46,9 +44,8 @@ var ogcapilog = logf.Log.WithName("ogcapi-resource")
 
 // SetupWebhookWithManager will setup the manager to manage the webhooks
 func (ogcapi *OGCAPI) SetupWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).
+	return ctrl.NewWebhookManagedBy(mgr, ogcapi).
 		WithValidator(&OGCAPICustomValidator{mgr.GetClient()}).
-		For(ogcapi).
 		Complete()
 }
 
@@ -65,14 +62,10 @@ type OGCAPICustomValidator struct {
 	Client client.Client
 }
 
-var _ webhook.CustomValidator = &OGCAPICustomValidator{}
+var _ admission.Validator[*OGCAPI] = &OGCAPICustomValidator{}
 
-// ValidateCreate implements webhook.Validator so a webhook will be registered for the type
-func (v *OGCAPICustomValidator) ValidateCreate(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	ogcapi, ok := obj.(*OGCAPI)
-	if !ok {
-		return nil, fmt.Errorf("expected an OGCAPI object but got %T", obj)
-	}
+// ValidateCreate implements admission.Validator so a webhook will be registered for the type
+func (v *OGCAPICustomValidator) ValidateCreate(_ context.Context, ogcapi *OGCAPI) (admission.Warnings, error) {
 	ogcapilog.Info("validate create", "name", ogcapi.Name)
 
 	// NOTE: Validation of the 'service' part in the OGCAPI is implicitly performed
@@ -100,17 +93,9 @@ func (v *OGCAPICustomValidator) ValidateCreate(_ context.Context, obj runtime.Ob
 	return nil, nil
 }
 
-// ValidateUpdate implements webhook.Validator so a webhook will be registered for the type
+// ValidateUpdate implements admission.Validator so a webhook will be registered for the type
 // the 'old' Object is passed as an argument, so it can be used in the validation
-func (v *OGCAPICustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	oldOgcapi, ok := oldObj.(*OGCAPI)
-	if !ok {
-		return nil, fmt.Errorf("expected an OGCAPI object but got %T", oldObj)
-	}
-	newOgcapi, ok := newObj.(*OGCAPI)
-	if !ok {
-		return nil, fmt.Errorf("expected an OGCAPI object but got %T", newObj)
-	}
+func (v *OGCAPICustomValidator) ValidateUpdate(_ context.Context, oldOgcapi, newOgcapi *OGCAPI) (admission.Warnings, error) {
 	ogcapilog.Info("validate update", "name", newOgcapi.Name)
 
 	// NOTE: Validation of the 'service' part in the OGCAPI is implicitly performed
@@ -150,12 +135,8 @@ func (v *OGCAPICustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj
 	return nil, nil
 }
 
-// ValidateDelete implements webhook.Validator so a webhook will be registered for the type
-func (v *OGCAPICustomValidator) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	ogcapi, ok := obj.(*OGCAPI)
-	if !ok {
-		return nil, fmt.Errorf("expected an OGCAPI object but got %T", obj)
-	}
+// ValidateDelete implements admission.Validator so a webhook will be registered for the type
+func (v *OGCAPICustomValidator) ValidateDelete(_ context.Context, ogcapi *OGCAPI) (admission.Warnings, error) {
 	ogcapilog.Info("validate delete", "name", ogcapi.Name)
 	// noop
 	return nil, nil
