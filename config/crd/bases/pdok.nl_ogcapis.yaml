@@ -4324,6 +4324,583 @@ spec:
                         required:
                         - collections
                         type: object
+                      maps:
+                        description: Enable when this API should offer OGC API Maps.
+                        properties:
+                          backend:
+                            description: Backend used to render maps.
+                            properties:
+                              externalWms:
+                                description: Configuration for an external WMS backend.
+                                properties:
+                                  url:
+                                    description: Base URL of the external WMS service.
+                                    pattern: ^(https?://.+)|(\$\{.+\}.*)
+                                    type: string
+                                required:
+                                - url
+                                type: object
+                              managedWms:
+                                description: Configuration for a managed WMS provisioned
+                                  by ogcapi-operator.
+                                properties:
+                                  dataEPSG:
+                                    description: CRS of the source data
+                                    type: string
+                                  healthCheck:
+                                    description: Optional override for the WMS probe.
+                                    properties:
+                                      boundingbox:
+                                        description: BBox defines a bounding box with
+                                          coordinates
+                                        properties:
+                                          maxx:
+                                            description: Rechtsonder X coördinaat
+                                            pattern: ^-?[0-9]+([.][0-9]*)?$
+                                            type: string
+                                          maxy:
+                                            description: Rechtsonder Y coördinaat
+                                            pattern: ^-?[0-9]+([.][0-9]*)?$
+                                            type: string
+                                          minx:
+                                            description: Linksboven X coördinaat
+                                            pattern: ^-?[0-9]+([.][0-9]*)?$
+                                            type: string
+                                          miny:
+                                            description: Linksboven Y coördinaat
+                                            pattern: ^-?[0-9]+([.][0-9]*)?$
+                                            type: string
+                                        required:
+                                        - maxx
+                                        - maxy
+                                        - minx
+                                        - miny
+                                        type: object
+                                      mimetype:
+                                        pattern: (image/png|text/xml|text/html)
+                                        type: string
+                                      querystring:
+                                        type: string
+                                        x-kubernetes-validations:
+                                        - message: a valid healthcheck contains 'SERVICE=WMS'
+                                          rule: self.lowerAscii().contains('service=wms')
+                                        - message: a valid healthcheck contains 'REQUEST='
+                                          rule: self.lowerAscii().contains('request=')
+                                    type: object
+                                    x-kubernetes-validations:
+                                    - message: mimetype is required when a querystring
+                                        is used
+                                      rule: '!has(self.querystring) || has(self.mimetype)'
+                                    - message: healthcheck should have exactly 1 of
+                                        querystring + mimetype or boundingbox
+                                      rule: (has(self.boundingbox) || has(self.querystring))
+                                        && !(has(self.querystring) && has(self.boundingbox))
+                                    - message: healthcheck should have exactly 1 of
+                                        querystring + mimetype or boundingbox
+                                      rule: (has(self.boundingbox) || has(self.mimetype))
+                                        && !(has(self.mimetype) && has(self.boundingbox))
+                                  layer:
+                                    description: |-
+                                      Root layer of the generated WMS.
+                                      The WMS CR validates the completed layer after the operator adds inherited metadata.
+                                    type: object
+                                    x-kubernetes-preserve-unknown-fields: true
+                                  resources:
+                                    description: Optional resource requests and limits
+                                      for MapServer.
+                                    properties:
+                                      claims:
+                                        description: |-
+                                          Claims lists the names of resources, defined in spec.resourceClaims,
+                                          that are used by this container.
+
+                                          This field depends on the
+                                          DynamicResourceAllocation feature gate.
+
+                                          This field is immutable. It can only be set for containers.
+                                        items:
+                                          description: ResourceClaim references one
+                                            entry in PodSpec.ResourceClaims.
+                                          properties:
+                                            name:
+                                              description: |-
+                                                Name must match the name of one entry in pod.spec.resourceClaims of
+                                                the Pod where this field is used. It makes that resource available
+                                                inside a container.
+                                              type: string
+                                            request:
+                                              description: |-
+                                                Request is the name chosen for a request in the referenced claim.
+                                                If empty, everything from the claim is made available, otherwise
+                                                only the result of this request.
+                                              type: string
+                                          required:
+                                          - name
+                                          type: object
+                                        type: array
+                                        x-kubernetes-list-map-keys:
+                                        - name
+                                        x-kubernetes-list-type: map
+                                      limits:
+                                        additionalProperties:
+                                          anyOf:
+                                          - type: integer
+                                          - type: string
+                                          pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                          x-kubernetes-int-or-string: true
+                                        description: |-
+                                          Limits describes the maximum amount of compute resources allowed.
+                                          More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+                                        type: object
+                                      requests:
+                                        additionalProperties:
+                                          anyOf:
+                                          - type: integer
+                                          - type: string
+                                          pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                          x-kubernetes-int-or-string: true
+                                        description: |-
+                                          Requests describes the minimum amount of compute resources required.
+                                          If Requests is omitted for a container, it defaults to Limits if that is explicitly specified,
+                                          otherwise to an implementation-defined value. Requests cannot exceed Limits.
+                                          More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+                                        type: object
+                                    type: object
+                                  stylingAssets:
+                                    description: ConfigMap and optional blob references
+                                      for map styling.
+                                    properties:
+                                      blobKeys:
+                                        description: 'BlobKeys contains symbol image
+                                          (.png/.svg) or font (.ttf) keys on blob
+                                          storage, format: container/key/file.(png|ttf)'
+                                        items:
+                                          pattern: ^.+\/.+\/.+\.(png|ttf|svg)$
+                                          type: string
+                                        minItems: 1
+                                        type: array
+                                      configMapRefs:
+                                        items:
+                                          properties:
+                                            keys:
+                                              description: Keys contains styling assets
+                                                that contain mapfile code (.style|.symbol),
+                                                required if you use symbols in your
+                                                styles
+                                              items:
+                                                pattern: ^\S*.\.(style|symbol)
+                                                type: string
+                                              minItems: 1
+                                              type: array
+                                            name:
+                                              description: Name is the name of the
+                                                ConfigMap
+                                              minLength: 1
+                                              type: string
+                                          required:
+                                          - name
+                                          type: object
+                                        minItems: 1
+                                        type: array
+                                    type: object
+                                    x-kubernetes-validations:
+                                    - message: At least one of blobKeys or configMapRefs
+                                        is required
+                                      rule: has(self.blobKeys) || has(self.configMapRefs)
+                                  title:
+                                    description: Optional WMS title override. Defaults
+                                      to the OGC API title.
+                                    type: string
+                                  url:
+                                    description: Internal URL of the managed WMS service.
+                                    pattern: ^(https?://.+)|(\$\{.+\}.*)
+                                    type: string
+                                required:
+                                - url
+                                type: object
+                              type:
+                                description: Type of backend used to render maps.
+                                enum:
+                                - externalWms
+                                - managedWms
+                                type: string
+                            required:
+                            - type
+                            type: object
+                            x-kubernetes-validations:
+                            - message: configure the block matching the backend type
+                              rule: (self.type != 'externalWms' || has(self.externalWms))
+                                && (self.type != 'managedWms' || has(self.managedWms))
+                          basemap:
+                            default: OSM
+                            description: Basemap to use in embedded viewer on the
+                              HTML pages.
+                            enum:
+                            - OSM
+                            - BRT
+                            type: string
+                          collections:
+                            description: Collections to be served as maps through
+                              this API.
+                            items:
+                              properties:
+                                bbox:
+                                  description: Bounding box of this collection.
+                                  items:
+                                    type: string
+                                  maxItems: 4
+                                  minItems: 4
+                                  type: array
+                                id:
+                                  description: Unique ID of the collection.
+                                  pattern: ^[a-z0-9"]([a-z0-9_-]*[a-z0-9"]+|)$
+                                  type: string
+                                layers:
+                                  description: Layers included in this collection.
+                                  items:
+                                    properties:
+                                      id:
+                                        description: Unique ID of the layer within
+                                          this collection.
+                                        pattern: ^[a-z0-9"]([a-z0-9_-]*[a-z0-9"]+|)$
+                                        type: string
+                                      name:
+                                        description: Layer name advertised by the
+                                          backend service.
+                                        type: string
+                                      styles:
+                                        description: Styles advertised by the backend
+                                          service for this layer.
+                                        items:
+                                          properties:
+                                            backendStyleName:
+                                              description: Style name advertised by
+                                                the backend service.
+                                              type: string
+                                            id:
+                                              description: Unique ID of the style
+                                                within this layer. Must not contain
+                                                "__".
+                                              pattern: ^[a-z0-9"]([a-z0-9_-]*[a-z0-9"]+|)$
+                                              type: string
+                                          required:
+                                          - backendStyleName
+                                          - id
+                                          type: object
+                                        type: array
+                                      title:
+                                        description: Human-friendly title of the layer.
+                                        type: string
+                                    required:
+                                    - id
+                                    - name
+                                    type: object
+                                  minItems: 1
+                                  type: array
+                                links:
+                                  description: Links from/to this collection
+                                  properties:
+                                    downloads:
+                                      description: Links to downloads of an entire
+                                        collection. These will be rendered as rel=enclosure
+                                        links
+                                      items:
+                                        properties:
+                                          assetUrl:
+                                            description: Full URL to the file to be
+                                              downloaded
+                                            pattern: ^(https?://.+)|(\$\{.+\}.*)
+                                            type: string
+                                          mediaType:
+                                            description: Media type of the file to
+                                              be downloaded
+                                            type: string
+                                          name:
+                                            description: Name of the provided download
+                                            type: string
+                                          size:
+                                            description: Approximate size of the file
+                                              to be downloaded
+                                            type: string
+                                        required:
+                                        - assetUrl
+                                        - mediaType
+                                        - name
+                                        type: object
+                                      type: array
+                                  type: object
+                                metadata:
+                                  description: Metadata describing the collection
+                                    contents.
+                                  properties:
+                                    description:
+                                      description: Describes the content of this collection
+                                      type: string
+                                    extent:
+                                      description: Extent of the collection, both
+                                        geospatial and/or temporal
+                                      properties:
+                                        bbox:
+                                          description: Geospatial extent
+                                          items:
+                                            type: string
+                                          type: array
+                                        interval:
+                                          description: Temporal extent
+                                          items:
+                                            type: string
+                                          maxItems: 2
+                                          minItems: 2
+                                          type: array
+                                        srs:
+                                          description: Projection (SRS/CRS) to be
+                                            used. When none is provided WGS84 (http://www.opengis.net/def/crs/OGC/1.3/CRS84)
+                                            is used.
+                                          pattern: ^EPSG:\d+$
+                                          type: string
+                                      required:
+                                      - bbox
+                                      type: object
+                                    keywords:
+                                      description: Keywords to make this collection
+                                        beter discoverable
+                                      items:
+                                        type: string
+                                      type: array
+                                    lastUpdated:
+                                      description: Moment in time when the collection
+                                        was last updated
+                                      format: date-time
+                                      type: string
+                                    lastUpdatedBy:
+                                      description: Who updated this collection
+                                      type: string
+                                    storageCrs:
+                                      default: http://www.opengis.net/def/crs/OGC/1.3/CRS84
+                                      description: |-
+                                        The CRS identifier which the features are originally stored, meaning no CRS transformations are applied when features are retrieved in this CRS.
+                                        WGS84 is the default storage CRS.
+                                      pattern: ^http:\/\/www\.opengis\.net\/def\/crs\/.*$
+                                      type: string
+                                    temporalProperties:
+                                      description: Fields in the datasource to be
+                                        used in temporal queries
+                                      properties:
+                                        endDate:
+                                          description: Name of field in datasource
+                                            to be used in temporal queries as the
+                                            end date
+                                          type: string
+                                        startDate:
+                                          description: Name of field in datasource
+                                            to be used in temporal queries as the
+                                            start date
+                                          type: string
+                                      required:
+                                      - endDate
+                                      - startDate
+                                      type: object
+                                    thumbnail:
+                                      description: |-
+                                        Reference to a PNG image to use a thumbnail on the collections.
+                                        The full path is constructed by appending Resources + Thumbnail.
+                                      type: string
+                                    title:
+                                      description: Human-friendly title of this collection.
+                                        When no title is specified the collection
+                                        ID is used.
+                                      type: string
+                                  required:
+                                  - description
+                                  type: object
+                                supportedSrs:
+                                  description: List of supported CRS for this collection.
+                                  items:
+                                    properties:
+                                      srs:
+                                        description: Supported coordinate reference
+                                          system.
+                                        pattern: ^EPSG:\d+$
+                                        type: string
+                                    required:
+                                    - srs
+                                    type: object
+                                  minItems: 1
+                                  type: array
+                              required:
+                              - id
+                              - layers
+                              - supportedSrs
+                              type: object
+                            type: array
+                          dataset:
+                            description: Dataset to be served as a map through this
+                              API.
+                            properties:
+                              extent:
+                                description: Geographic extent of the dataset. CRS84
+                                  is used when srs is omitted.
+                                properties:
+                                  bbox:
+                                    description: Geospatial extent
+                                    items:
+                                      type: string
+                                    type: array
+                                  interval:
+                                    description: Temporal extent
+                                    items:
+                                      type: string
+                                    maxItems: 2
+                                    minItems: 2
+                                    type: array
+                                  srs:
+                                    description: Projection (SRS/CRS) to be used.
+                                      When none is provided WGS84 (http://www.opengis.net/def/crs/OGC/1.3/CRS84)
+                                      is used.
+                                    pattern: ^EPSG:\d+$
+                                    type: string
+                                required:
+                                - bbox
+                                type: object
+                              layers:
+                                description: Layers included in the dataset, in rendering
+                                  order.
+                                items:
+                                  properties:
+                                    id:
+                                      description: Unique ID of the layer within this
+                                        collection.
+                                      pattern: ^[a-z0-9"]([a-z0-9_-]*[a-z0-9"]+|)$
+                                      type: string
+                                    name:
+                                      description: Layer name advertised by the backend
+                                        service.
+                                      type: string
+                                    styles:
+                                      description: Styles advertised by the backend
+                                        service for this layer.
+                                      items:
+                                        properties:
+                                          backendStyleName:
+                                            description: Style name advertised by
+                                              the backend service.
+                                            type: string
+                                          id:
+                                            description: Unique ID of the style within
+                                              this layer. Must not contain "__".
+                                            pattern: ^[a-z0-9"]([a-z0-9_-]*[a-z0-9"]+|)$
+                                            type: string
+                                        required:
+                                        - backendStyleName
+                                        - id
+                                        type: object
+                                      type: array
+                                    title:
+                                      description: Human-friendly title of the layer.
+                                      type: string
+                                  required:
+                                  - id
+                                  - name
+                                  type: object
+                                minItems: 1
+                                type: array
+                              supportedSrs:
+                                description: List of supported CRS for the dataset.
+                                items:
+                                  properties:
+                                    srs:
+                                      description: Supported coordinate reference
+                                        system.
+                                      pattern: ^EPSG:\d+$
+                                      type: string
+                                  required:
+                                  - srs
+                                  type: object
+                                minItems: 1
+                                type: array
+                            required:
+                            - extent
+                            - layers
+                            - supportedSrs
+                            type: object
+                          defaultMap:
+                            description: Default map view used when request parameters
+                              are omitted.
+                            properties:
+                              bbox:
+                                description: Bounding box of the default map view.
+                                items:
+                                  type: string
+                                maxItems: 4
+                                minItems: 4
+                                type: array
+                              crs:
+                                description: CRS of the default map view.
+                                pattern: ^EPSG:\d+$
+                                type: string
+                              height:
+                                default: 768
+                                description: Height of the map image in pixels. Defaults
+                                  to 768.
+                                minimum: 1
+                                type: integer
+                              mmPerPixel:
+                                default: "0.28"
+                                description: |-
+                                  Size of a rendering pixel in millimeters. Defaults to 0.28.
+                                  OGC API Maps Display Resolution conformance requires 0.28 when
+                                  mm-per-pixel is omitted. Overriding this default breaks that conformance.
+                                pattern: ^\d*\.?\d+$
+                                type: string
+                              width:
+                                default: 1024
+                                description: Width of the map image in pixels. Defaults
+                                  to 1024.
+                                minimum: 1
+                                type: integer
+                            required:
+                            - bbox
+                            - crs
+                            type: object
+                          limits:
+                            default: {}
+                            description: Limits on map dimensions and request parameters.
+                            properties:
+                              maxHeight:
+                                default: 4000
+                                description: Maximum map height in pixels.
+                                minimum: 1
+                                type: integer
+                              maxMmPerPixel:
+                                default: "1.12"
+                                description: Inclusive maximum pixel size in millimeters.
+                                type: string
+                              maxScaleDenominator:
+                                default: "5000000"
+                                description: Inclusive maximum scale denominator.
+                                type: string
+                              maxWidth:
+                                default: 4000
+                                description: Maximum map width in pixels.
+                                minimum: 1
+                                type: integer
+                              minMmPerPixel:
+                                default: "0.07"
+                                description: Inclusive minimum pixel size in millimeters.
+                                type: string
+                              minScaleDenominator:
+                                default: "1000"
+                                description: Inclusive minimum scale denominator.
+                                type: string
+                            type: object
+                        required:
+                        - backend
+                        - defaultMap
+                        type: object
+                        x-kubernetes-validations:
+                        - message: configure a dataset or at least one collection
+                          rule: has(self.dataset) || (has(self.collections) && size(self.collections)
+                            > 0)
                       processes:
                         description: Enable when this API should offer OGC API Processes.
                         properties:
@@ -4391,7 +4968,7 @@ spec:
                                   type: string
                                 legend:
                                   description: |-
-                                    Reference to a PNG image to offer as legend to end users.
+                                    Reference to a PNG or SVG image to offer as legend to end users.
                                     The full path is constructed by appending Resources + Legend.
                                   type: string
                                 thumbnail:
