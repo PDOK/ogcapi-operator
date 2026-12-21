@@ -117,6 +117,7 @@ func (r *OGCAPIReconciler) mutateDeployment(ogcAPI *pdoknlv1alpha1.OGCAPI, deplo
 		},
 	}
 
+	podTemplateSpec.Spec.Containers[0].Image = r.GokoalaImage
 	if ogcAPI.Spec.PodSpecPatch != nil {
 		patchedPod, err := smoothoperatorutil.StrategicMergePatch(&podTemplateSpec.Spec, &ogcAPI.Spec.PodSpecPatch)
 		if err != nil {
@@ -124,7 +125,6 @@ func (r *OGCAPIReconciler) mutateDeployment(ogcAPI *pdoknlv1alpha1.OGCAPI, deplo
 		}
 		podTemplateSpec.Spec = *patchedPod
 	}
-	podTemplateSpec.Spec.Containers[0].Image = r.GokoalaImage
 	deployment.Spec.Template = podTemplateSpec
 
 	// set annotations for optional volume-operator, volume operator requires blob-prefix to be set
